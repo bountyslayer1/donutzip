@@ -55,7 +55,7 @@ public final class EconomyStore {
         return true;
     }
 
-    private static final class BalanceFile {
+    public static synchronized java.util.List<String> topBalances(int limit) {\n        return BALANCES.entrySet().stream().sorted(java.util.Map.Entry.<String,Long>comparingByValue().reversed()).limit(limit).map(e -> e.getKey().substring(0,8)+": $"+e.getValue()).toList();\n    }\n\n    private static final class BalanceFile {
         private Map<String, Long> balances;
         private BalanceFile(Map<String, Long> balances) { this.balances = new HashMap<>(balances); }
     }
