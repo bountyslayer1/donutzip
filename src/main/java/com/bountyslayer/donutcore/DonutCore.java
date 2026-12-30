@@ -79,7 +79,7 @@ public final class DonutCore implements ModInitializer {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     context.getSource().sendSuccess(() -> Component.literal(
                         "Stats for " + player.getName().getString() + " | Balance: $" + EconomyStore.balance(player.getUUID())
-                        + " | Kills: " + player.getStats().getValue(net.minecraft.stats.Stats.PLAYER_KILLS)
+                        + " | Kills: " + player.getStats().getValue(net.minecraft.stats.Stats.CUSTOM, net.minecraft.stats.Stats.PLAYER_KILLS)
                     ), false);
                     return 1;
                 }));
