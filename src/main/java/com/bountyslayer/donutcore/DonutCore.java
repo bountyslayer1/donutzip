@@ -34,7 +34,7 @@ public final class DonutCore implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> { EconomyStore.load(); HomesStore.load(); OrdersStore.load(); SpawnerStore.load(); SpawnerStore.init(); ScoreboardManager.init(); });
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> { EconomyStore.load(); HomesStore.load(); OrdersStore.load(); SpawnerStore.load(); SpawnerStore.init(); ScoreboardManager.init(); CoreSystems.register(); });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> { EconomyStore.save(); HomesStore.save(); OrdersStore.save(); SpawnerStore.save(); });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
