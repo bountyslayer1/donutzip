@@ -34,8 +34,8 @@ public final class DonutCore implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> { EconomyStore.load(); HomesStore.load(); });
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> { EconomyStore.save(); HomesStore.save(); });
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> { EconomyStore.load(); HomesStore.load(); OrdersStore.load(); SpawnerStore.load(); SpawnerStore.init(); });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> { EconomyStore.save(); HomesStore.save(); OrdersStore.save(); SpawnerStore.save(); });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(Commands.literal("money")
@@ -169,7 +169,27 @@ public final class DonutCore implements ModInitializer {
                         context.getSource().sendSuccess(() -> Component.literal("Renamed home '" + oldName + "' to '" + newName + "'."), false);
                         return 1;
                     })));
-\n            dispatcher.register(Commands.literal("shop")
+
+
+            dispatcher.register(Commands.literal("orders")
+                .executes(ctx -> {
+                    ServerPlayer p=ctx.getSource().getPlayerOrException();
+                    ctx.getSource().sendSuccess(() -> Component.literal("Open orders: "+OrdersStore.all().stream().filter(o->o.status==0).map(o->"#"+o.id+" "+o.quantity+"x "+o.item+" for $"+o.payment+" by "+o.buyerName).toList()),false); return 1;
+                })
+                .then(Commands.literal("create")
+                    .then(Commands.argument("item",com.mojang.brigadier.arguments.StringArgumentType.word())
+                    .then(Commands.argument("quantity",com.mojang.brigadier.arguments.IntegerArgumentType.integer(1,2304))
+                    .then(Commands.argument("totalPrice",LongArgumentType.longArg(1))
+                    .executes(ctx -> {ServerPlayer p=ctx.getSource().getPlayerOrException();var o=OrdersStore.create(p,com.mojang.brigadier.arguments.StringArgumentType.getString(ctx,"item"),com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"quantity"),LongArgumentType.getLong(ctx,"totalPrice"));if(o==null){ctx.getSource().sendFailure(Component.literal("Invalid item/order or insufficient balance."));return 0;}ctx.getSource().sendSuccess(()->Component.literal("Order #"+o.id+" created. $"+o.payment+" is held in escrow."),false);return 1;})))))
+                .then(Commands.literal("fulfil").then(Commands.argument("id",com.mojang.brigadier.arguments.IntegerArgumentType.integer(1)).executes(ctx->{ServerPlayer p=ctx.getSource().getPlayerOrException();int id=com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"id");if(!OrdersStore.fulfil(p,id)){ctx.getSource().sendFailure(Component.literal("Could not fulfil order. Check it is open, you are not the buyer, and you have all requested items."));return 0;}ctx.getSource().sendSuccess(()->Component.literal("Order fulfilled and escrow paid."),false);return 1;})))
+                .then(Commands.literal("cancel").then(Commands.argument("id",com.mojang.brigadier.arguments.IntegerArgumentType.integer(1)).executes(ctx->{ServerPlayer p=ctx.getSource().getPlayerOrException();int id=com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"id");if(!OrdersStore.cancel(p,id)){ctx.getSource().sendFailure(Component.literal("Only the owner can cancel an open order."));return 0;}ctx.getSource().sendSuccess(()->Component.literal("Order cancelled and escrow refunded."),false);return 1;}))));
+
+            dispatcher.register(Commands.literal("spawner")
+                .executes(ctx->{ServerPlayer p=ctx.getSource().getPlayerOrException();ctx.getSource().sendSuccess(()->Component.literal("Shards: "+SpawnerStore.shards(p.getUUID())+" | spawners: "+SpawnerStore.counts(p.getUUID())+" | storage: "+SpawnerStore.storage(p.getUUID())),false);return 1;})
+                .then(Commands.literal("buy").then(Commands.argument("type",com.mojang.brigadier.arguments.StringArgumentType.word()).executes(ctx->{ServerPlayer p=ctx.getSource().getPlayerOrException();String type=com.mojang.brigadier.arguments.StringArgumentType.getString(ctx,"type").toLowerCase(java.util.Locale.ROOT);if(!SpawnerStore.buy(p.getUUID(),type,20_000_000L)){ctx.getSource().sendFailure(Component.literal("Purchase failed. Valid types: skeleton, zombie, creeper, spider, iron_golem, villager. Requires 300 shards and $20,000,000."));return 0;}ctx.getSource().sendSuccess(()->Component.literal("Purchased one "+type+" spawner. It produces simulated drops into storage."),false);return 1;})))
+                .then(Commands.literal("collect").then(Commands.argument("drop",com.mojang.brigadier.arguments.StringArgumentType.word()).executes(ctx->{ServerPlayer p=ctx.getSource().getPlayerOrException();String drop=com.mojang.brigadier.arguments.StringArgumentType.getString(ctx,"drop");long amount=SpawnerStore.collect(p.getUUID(),drop);if(amount==0){ctx.getSource().sendFailure(Component.literal("No stored "+drop+"."));return 0;}var item=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("minecraft:"+drop));int left=(int)Math.min(amount,Integer.MAX_VALUE);while(left>0){int give=Math.min(left,item.getDefaultMaxStackSize());if(!p.getInventory().add(new ItemStack(item,give)))p.drop(new ItemStack(item,give),false);left-=give;}ctx.getSource().sendSuccess(()->Component.literal("Collected "+amount+" "+drop+"."),false);return 1;}))));
+
+            dispatcher.register(Commands.literal("shop")
                 .executes(context -> {
                     context.getSource().sendSuccess(() -> Component.literal(
                         "DonutCore Shop prices: Oak/Spruce logs $8 each; planks $2; coal $3; raw iron $6; raw gold $8; raw copper $2; redstone $3; diamond $100; emerald $35. Use /sell to sell supported items."
