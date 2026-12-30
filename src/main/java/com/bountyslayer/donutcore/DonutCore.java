@@ -157,12 +157,48 @@ public final class DonutCore implements ModInitializer {
                     return 1;
                 })
                 .then(Commands.literal("create")
-                    .then(Commands.argument("item",com.mojang.brigadier.arguments.StringArgumentType.word())
-                    .then(Commands.argument("quantity",com.mojang.brigadier.arguments.IntegerArgumentType.integer(1,2304))
-                    .then(Commands.argument("totalPrice",LongArgumentType.longArg(1))
-                    .executes(ctx -> {ServerPlayer p=ctx.getSource().getPlayerOrException();var o=OrdersStore.create(p,com.mojang.brigadier.arguments.StringArgumentType.getString(ctx,"item"),com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"quantity"),LongArgumentType.getLong(ctx,"totalPrice"));if(o==null){ctx.getSource().sendFailure(Component.literal("Invalid item/order or insufficient balance."));return 0;}ctx.getSource().sendSuccess(()->Component.literal("Order #"+o.id+" created. $"+o.payment+" is held in escrow."),false);return 1;})))))
-                .then(Commands.literal("fulfil").then(Commands.argument("id",com.mojang.brigadier.arguments.IntegerArgumentType.integer(1)).executes(ctx->{ServerPlayer p=ctx.getSource().getPlayerOrException();int id=com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"id");if(!OrdersStore.fulfil(p,id)){ctx.getSource().sendFailure(Component.literal("Could not fulfil order. Check it is open, you are not the buyer, and you have all requested items."));return 0;}ctx.getSource().sendSuccess(()->Component.literal("Order fulfilled and escrow paid."),false);return 1;})))
-                .then(Commands.literal("cancel").then(Commands.argument("id",com.mojang.brigadier.arguments.IntegerArgumentType.integer(1)).executes(ctx->{ServerPlayer p=ctx.getSource().getPlayerOrException();int id=com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"id");if(!OrdersStore.cancel(p,id)){ctx.getSource().sendFailure(Component.literal("Only the owner can cancel an open order."));return 0;}ctx.getSource().sendSuccess(()->Component.literal("Order cancelled and escrow refunded."),false);return 1;}))));
+                    .then(Commands.argument("item", com.mojang.brigadier.arguments.StringArgumentType.word())
+                        .then(Commands.argument("quantity", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 2304))
+                            .then(Commands.argument("totalPrice", LongArgumentType.longArg(1))
+                                .executes(ctx -> {
+                                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                    var order = OrdersStore.create(p,
+                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "item"),
+                                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "quantity"),
+                                        LongArgumentType.getLong(ctx, "totalPrice"));
+                                    if (order == null) {
+                                        ctx.getSource().sendFailure(Component.literal("Invalid item/order or insufficient balance."));
+                                        return 0;
+                                    }
+                                    ctx.getSource().sendSuccess(() -> Component.literal(
+                                        "Order #" + order.id + " created. $" + order.payment + " is held in escrow."), false);
+                                    return 1;
+                                })))))
+                .then(Commands.literal("fulfil")
+                    .then(Commands.argument("id", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+                        .executes(ctx -> {
+                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                            int id = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "id");
+                            if (!OrdersStore.fulfil(p, id)) {
+                                ctx.getSource().sendFailure(Component.literal(
+                                    "Could not fulfil order. Check it is open, you are not the buyer, and you have all requested items."));
+                                return 0;
+                            }
+                            ctx.getSource().sendSuccess(() -> Component.literal("Order fulfilled and escrow paid."), false);
+                            return 1;
+                        })))
+                .then(Commands.literal("cancel")
+                    .then(Commands.argument("id", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+                        .executes(ctx -> {
+                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                            int id = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "id");
+                            if (!OrdersStore.cancel(p, id)) {
+                                ctx.getSource().sendFailure(Component.literal("Only the owner can cancel an open order."));
+                                return 0;
+                            }
+                            ctx.getSource().sendSuccess(() -> Component.literal("Order cancelled and escrow refunded."), false);
+                            return 1;
+                        }))));
 
             dispatcher.register(Commands.literal("spawner")
                 .executes(ctx->{ServerPlayer p=ctx.getSource().getPlayerOrException();ctx.getSource().sendSuccess(()->Component.literal("Shards: "+SpawnerStore.shards(p.getUUID())+" | spawners: "+SpawnerStore.counts(p.getUUID())+" | storage: "+SpawnerStore.storage(p.getUUID())),false);return 1;})
