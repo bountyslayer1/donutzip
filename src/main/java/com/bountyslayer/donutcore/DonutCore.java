@@ -86,27 +86,7 @@ public final class DonutCore implements ModInitializer {
 
             dispatcher.register(Commands.literal("sell")
                 .executes(context -> {
-                    ServerPlayer player = context.getSource().getPlayerOrException();
-                    long total = 0;
-                    int soldStacks = 0;
-                    for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
-                        ItemStack stack = player.getInventory().getItem(slot);
-                        Long price = SELL_PRICES.get(stack.getItem());
-                        if (price == null || stack.isEmpty()) continue;
-                        long payout = Math.multiplyExact(price, stack.getCount());
-                        total = Math.addExact(total, payout);
-                        stack.setCount(0);
-                        soldStacks++;
-                    }
-                    if (total == 0) {
-                        context.getSource().sendFailure(Component.literal("You have no supported items to sell."));
-                        return 0;
-                    }
-                    EconomyStore.deposit(player.getUUID(), total);
-                    EconomyStore.save();
-                    long paid = total;
-                    int stacks = soldStacks;
-                    context.getSource().sendSuccess(() -> Component.literal("Sold " + stacks + " stacks/items for $" + paid + "."), false);
+                    SellMenu.open(context.getSource().getPlayerOrException());
                     return 1;
                 }));
 
@@ -191,9 +171,7 @@ public final class DonutCore implements ModInitializer {
 
             dispatcher.register(Commands.literal("shop")
                 .executes(context -> {
-                    context.getSource().sendSuccess(() -> Component.literal(
-                        "DonutCore Shop prices: Oak/Spruce logs $8 each; planks $2; coal $3; raw iron $6; raw gold $8; raw copper $2; redstone $3; diamond $100; emerald $35. Use /sell to sell supported items."
-                    ), false);
+                    ShopMenu.open(context.getSource().getPlayerOrException());
                     return 1;
                 }));
         });
