@@ -153,8 +153,8 @@ public final class DonutCore implements ModInitializer {
 
             dispatcher.register(Commands.literal("orders")
                 .executes(ctx -> {
-                    ServerPlayer p=ctx.getSource().getPlayerOrException();
-                    ctx.getSource().sendSuccess(() -> Component.literal("Open orders: "+OrdersStore.all().stream().filter(o->o.status==0).map(o->"#"+o.id+" "+o.quantity+"x "+o.item+" for $"+o.payment+" by "+o.buyerName).toList()),false); return 1;
+                    OrdersMenu.open(ctx.getSource().getPlayerOrException());
+                    return 1;
                 })
                 .then(Commands.literal("create")
                     .then(Commands.argument("item",com.mojang.brigadier.arguments.StringArgumentType.word())
