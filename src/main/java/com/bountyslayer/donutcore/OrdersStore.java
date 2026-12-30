@@ -29,13 +29,21 @@ public final class OrdersStore {
     public static synchronized Collection<Order> all(){return new ArrayList<>(ORDERS.values());}
     public static synchronized boolean fulfil(ServerPlayer seller,int id){
         Order o=ORDERS.get(id); if(o==null||o.status!=0||seller.getUUID().toString().equals(o.buyer))return false;
-        ResourceLocation key=ResourceLocation.tryParse(o.item); if(key==null)return false;
-        var item=BuiltInRegistries.ITEM.get(key); int left=o.quantity;
-        for(int i=0;i<seller.getInventory().getContainerSize()&&left>0;i++){
-            ItemStack s=seller.getInventory().getItem(i); if(s.isEmpty()||s.getItem()!=item)continue;
-            int take=Math.min(left,s.getCount());s.shrink(take);left-=take;
+        ResourceLocation key=ResourceLocation.tryParse(o.item); if(key==null||!BuiltInRegistries.ITEM.containsKey(key))return false;
+        var item=BuiltInRegistries.ITEM.get(key);
+        // Validate the full quantity before removing anything; failed fulfilments must never eat items.
+        int available=0;
+        for(int i=0;i<seller.getInventory().getContainerSize();i++){
+            ItemStack stack=seller.getInventory().getItem(i);
+            if(!stack.isEmpty()&&stack.getItem()==item)available+=stack.getCount();
         }
-        if(left>0)return false;
+        if(available<o.quantity)return false;
+        int left=o.quantity;
+        for(int i=0;i<seller.getInventory().getContainerSize()&&left>0;i++){
+            ItemStack stack=seller.getInventory().getItem(i);
+            if(stack.isEmpty()||stack.getItem()!=item)continue;
+            int take=Math.min(left,stack.getCount());stack.shrink(take);left-=take;
+        }
         EconomyStore.deposit(seller.getUUID(),o.payment);o.status=1;o.seller=seller.getUUID().toString();o.sellerName=seller.getName().getString();save();EconomyStore.save();return true;
     }
     public static synchronized boolean cancel(ServerPlayer buyer,int id){
