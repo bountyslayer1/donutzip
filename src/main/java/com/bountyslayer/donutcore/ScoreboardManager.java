@@ -30,7 +30,7 @@ public final class ScoreboardManager {
         String name=p.getName().getString().replaceAll("[^A-Za-z0-9_]","");
         set(s,"\"Money: $"+EconomyStore.balance(p.getUUID())+"\"",EconomyStore.balance(p.getUUID()));
         set(s,"\"Kills: "+name+"\"",kills);
-        set(s,"\"Playtime: "+(playTicks/72000)+"m "+name+"\"",playTicks/1200);
+        set(s,"\"Playtime: "+(playTicks/1200)+"m "+name+"\"",playTicks/1200);
         set(s,"\"K/D: "+String.format(Locale.ROOT,"%.2f",kd)+" "+name+"\"", (int)Math.round(kd*100));
     }
     private static void set(MinecraftServer s,String holder,long score){
