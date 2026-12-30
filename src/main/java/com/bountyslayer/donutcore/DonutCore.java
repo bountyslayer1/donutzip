@@ -148,7 +148,7 @@ public final class DonutCore implements ModInitializer {
                         }
                         context.getSource().sendSuccess(() -> Component.literal("Renamed home '" + oldName + "' to '" + newName + "'."), false);
                         return 1;
-                    })));
+                    }))));
 
 
             dispatcher.register(Commands.literal("orders")
