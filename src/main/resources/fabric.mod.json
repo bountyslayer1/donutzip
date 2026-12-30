@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "donutcore",
+  "version": "${version}",
+  "name": "DonutCore",
+  "description": "A server-side economy and progression mod for private Minecraft worlds and servers.",
+  "authors": ["bountyslayer1"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.bountyslayer.donutcore.DonutCore"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
