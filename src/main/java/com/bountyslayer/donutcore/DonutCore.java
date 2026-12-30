@@ -34,8 +34,8 @@ public final class DonutCore implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> EconomyStore.load());
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> EconomyStore.save());
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> { EconomyStore.load(); HomesStore.load(); });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> { EconomyStore.save(); HomesStore.save(); });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(Commands.literal("money")
@@ -110,7 +110,66 @@ public final class DonutCore implements ModInitializer {
                     return 1;
                 }));
 
-            dispatcher.register(Commands.literal("shop")
+
+            dispatcher.register(Commands.literal("home")
+                .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    HomeMenu.open(player);
+                    return 1;
+                })
+                .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
+                    .executes(context -> {
+                        ServerPlayer player = context.getSource().getPlayerOrException();
+                        String name = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "name");
+                        if (!HomesStore.teleport(player, name)) {
+                            context.getSource().sendFailure(Component.literal("Home not found or its dimension is unavailable. Use /home to open your homes menu."));
+                            return 0;
+                        }
+                        context.getSource().sendSuccess(() -> Component.literal("Teleported to home '" + name + "'."), false);
+                        return 1;
+                    })));
+
+            dispatcher.register(Commands.literal("sethome")
+                .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
+                    .executes(context -> {
+                        ServerPlayer player = context.getSource().getPlayerOrException();
+                        String name = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "name");
+                        if (!HomesStore.set(player, name)) {
+                            context.getSource().sendFailure(Component.literal("You already have 4 homes. Delete one with /delhome <name> first."));
+                            return 0;
+                        }
+                        context.getSource().sendSuccess(() -> Component.literal("Saved home '" + name + "'."), false);
+                        return 1;
+                    })));
+
+            dispatcher.register(Commands.literal("delhome")
+                .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
+                    .executes(context -> {
+                        ServerPlayer player = context.getSource().getPlayerOrException();
+                        String name = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "name");
+                        if (!HomesStore.delete(player.getUUID(), name)) {
+                            context.getSource().sendFailure(Component.literal("Home not found."));
+                            return 0;
+                        }
+                        context.getSource().sendSuccess(() -> Component.literal("Deleted home '" + name + "'."), false);
+                        return 1;
+                    })));
+
+            dispatcher.register(Commands.literal("renamehome")
+                .then(Commands.argument("oldName", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .then(Commands.argument("newName", com.mojang.brigadier.arguments.StringArgumentType.word())
+                    .executes(context -> {
+                        ServerPlayer player = context.getSource().getPlayerOrException();
+                        String oldName = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "oldName");
+                        String newName = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "newName");
+                        if (!HomesStore.rename(player.getUUID(), oldName, newName)) {
+                            context.getSource().sendFailure(Component.literal("Could not rename that home. Check its name."));
+                            return 0;
+                        }
+                        context.getSource().sendSuccess(() -> Component.literal("Renamed home '" + oldName + "' to '" + newName + "'."), false);
+                        return 1;
+                    })));
+\n            dispatcher.register(Commands.literal("shop")
                 .executes(context -> {
                     context.getSource().sendSuccess(() -> Component.literal(
                         "DonutCore Shop prices: Oak/Spruce logs $8 each; planks $2; coal $3; raw iron $6; raw gold $8; raw copper $2; redstone $3; diamond $100; emerald $35. Use /sell to sell supported items."
